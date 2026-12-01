@@ -37,7 +37,10 @@ motor ClawUpDownMotor(vex::PORT18, vex::ratio36_1, false);  // claw up/down (red
 pneumatics ClawPiston(Brain.ThreeWirePort.A);
 
 // port, offset x, offset y, goofy aah units, heading offset
-gps kaisCoolGps(vex::PORT16, 0, 0, vex::distanceUnits::mm, 180, vex::turnType::right);
+double GpsXOffset = 0.0;
+double GpsYOffset = 0.0;
+double gpsHeadingOffset = 180;
+gps kaisCoolGps(vex::PORT16, GpsXOffset, GpsYOffset, vex::distanceUnits::mm, gpsHeadingOffset, vex::turnType::right);
 
 constexpr double kDriveDeadband = 8.0;
 constexpr int kDriveMaxPct = 100;
