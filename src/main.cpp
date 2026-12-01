@@ -39,7 +39,8 @@ pneumatics ClawPiston(Brain.ThreeWirePort.A);
 // port, offset x, offset y, goofy aah units, heading offset
 double GpsXOffset = 0.0;
 double GpsYOffset = 0.0;
-double gpsHeadingOffset = 180;
+double gpsHeadingOffset = 180.0;
+
 gps kaisCoolGps(vex::PORT16, GpsXOffset, GpsYOffset, vex::distanceUnits::mm, gpsHeadingOffset, vex::turnType::right);
 
 constexpr double kDriveDeadband = 8.0;
