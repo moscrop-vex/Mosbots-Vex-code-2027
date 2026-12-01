@@ -36,6 +36,9 @@ motor ClawUpDownMotor(vex::PORT18, vex::ratio36_1, false);  // claw up/down (red
 // Claw open/close pnumatik on three wire port A
 pneumatics ClawPiston(Brain.ThreeWirePort.A);
 
+// port, offset x, offset y, goofy aah units, heading offset
+gps kaisCoolGps(vex::PORT16, 0, 0, vex::distanceUnits::mm, 180, vex::turnType::right);
+
 constexpr double kDriveDeadband = 8.0;
 constexpr int kDriveMaxPct = 100;
 constexpr int driveSpeed = 75;
@@ -62,9 +65,15 @@ inline double applyDeadband(int input) {
 }
 
 inline void driveTank(int forward, int turn, bool slowMode) {
-  const double scale = slowMode ? (slowDriveSpeed / 100.0) : (driveSpeed / 100.0);
-  double leftSpeed = clampPct((applyDeadband(forward) + applyDeadband(turn)) * scale);
-  double rightSpeed = clampPct((applyDeadband(forward) - applyDeadband(turn)) * scale);
+  const double scale = slowMode
+      ? slowDriveSpeed / 100.0
+      : driveSpeed / 100.0;
+
+  const double fwd = applyDeadband(forward);
+  const double rot = applyDeadband(turn);
+
+  const double leftSpeed = clampPct((fwd + rot) * scale);
+  const double rightSpeed = clampPct((fwd - rot) * scale);
 
   DriveLeft1.spin(directionType::fwd, leftSpeed, velocityUnits::pct);
   DriveLeft2.spin(directionType::fwd, leftSpeed, velocityUnits::pct);
@@ -80,6 +89,40 @@ inline void setLiftMotor(motor &motorRef, bool up, bool down, int speed) {
   } else {
     motorRef.stop(brakeType::hold);
   }
+}
+
+inline void setClawUpDownMotor(bool up, bool down, int speed = clawSpeed) {
+  if (up) {
+    ClawUpDownMotor.spin(directionType::fwd, speed, velocityUnits::pct);
+  } else if (down) {
+    ClawUpDownMotor.spin(directionType::rev, speed, velocityUnits::pct);
+  } else {
+    ClawUpDownMotor.stop(brakeType::hold);
+  }
+}
+
+inline void clawUp(int speed = clawSpeed) {
+  setClawUpDownMotor(true, false, speed);
+}
+
+inline void clawDown(int speed = clawSpeed) {
+  setClawUpDownMotor(false, true, speed);
+}
+
+inline void stopClawUpDown() {
+  setClawUpDownMotor(false, false);
+}
+
+inline void clawUpFor(int durationMs, int speed = clawSpeed) {
+  clawUp(speed);
+  wait(durationMs, msec);
+  stopClawUpDown();
+}
+
+inline void clawDownFor(int durationMs, int speed = clawSpeed) {
+  clawDown(speed);
+  wait(durationMs, msec);
+  stopClawUpDown();
 }
 
 inline void setClawPistonState(bool open) {
@@ -128,19 +171,29 @@ void pre_auton(void) {
 
 void autonomous(void) {
   const int autoDriveSpeed = 70;
-  const int autoDriveTimeMs = 2000;  // 2 seconds
 
-  DriveLeft1.spin(directionType::fwd, autoDriveSpeed, velocityUnits::pct);
-  DriveLeft2.spin(directionType::fwd, autoDriveSpeed, velocityUnits::pct);
-  DriveRight1.spin(directionType::fwd, autoDriveSpeed, velocityUnits::pct);
-  DriveRight2.spin(directionType::fwd, autoDriveSpeed, velocityUnits::pct);
+  // lock clamk
+  // setClawPistonState(true); claw piston doesnt exist
+  
+  setClawUpDownMotor(false, false, clawSpeed);
 
-  wait(autoDriveTimeMs, msec);
+  setLiftMotor(LeftLift, true, false, liftSpeed);
+  setLiftMotor(RightLift, true, false, liftSpeed);
+  wait(500, msec);
+  setLiftMotor(LeftLift, false, false, liftSpeed);
+  setLiftMotor(RightLift, false, false, liftSpeed);
 
-  DriveLeft1.stop();
-  DriveLeft2.stop();
-  DriveRight1.stop();
-  DriveRight2.stop();
+  driveTank(autoDriveSpeed, 0, false);
+  wait(700, msec);
+  driveTank(0, 0, false);
+
+  driveTank(0, 100, false);
+  wait(400, msec);
+  driveTank(0, 0, false);
+
+  driveTank(autoDriveSpeed, 0, false);
+  wait(900, msec);
+  driveTank(0, 0, false);
 }
 
 /*---------------------------------------------------------------------------*/
@@ -185,13 +238,7 @@ void usercontrol(void) {
     bool pitchUp = clawPitchUpSamples >= kClawPitchDebounceSamples;
     bool pitchDown = clawPitchDownSamples >= kClawPitchDebounceSamples;
 
-    if (pitchUp) {
-      ClawUpDownMotor.spin(directionType::fwd, clawSpeed, velocityUnits::pct);
-    } else if (pitchDown) {
-      ClawUpDownMotor.spin(directionType::rev, clawSpeed, velocityUnits::pct);
-    } else {
-      ClawUpDownMotor.stop(brakeType::hold);
-    }
+    setClawUpDownMotor(pitchUp, pitchDown);
 
     if (Controller1.ButtonLeft.pressing() && !clawPressed) {
       clawPressed = true;
