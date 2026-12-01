@@ -18,7 +18,7 @@ controller Controller1 = controller(primary);
 // competition instance
 competition Competition;
 
-// Motor definitions (vex::PORTn is zero-indexed; use the enum, never raw ints)
+// Motor definitions (vex::PORTn is zero-indexed. for raw ints, use the port num -1)
 // Drive
 motor DriveLeft1(vex::PORT15, vex::ratio18_1, false);   // left back
 motor DriveLeft2(vex::PORT13, vex::ratio18_1, false);   // left front
