@@ -33,8 +33,8 @@ motor LeftLift(vex::PORT20, vex::ratio18_1, false);     // left lift
 motor IntakeMotor(vex::PORT17, vex::ratio6_1, false);       // intake (blue 600rpm)
 motor ClawUpDownMotor(vex::PORT18, vex::ratio36_1, false);  // claw up/down (red 100rpm)
 
-// Spinny motor (formerly claw piston)
-constexpr int spinnySpeed = 75;
+// Claw open/close pnumatik on three wire port A
+pneumatics ClawPiston(Brain.ThreeWirePort.A);
 
 motor spinnyassmotor(vex::PORT11, vex::ratio18_1, false); // spinny ass motor
 
@@ -134,11 +134,11 @@ inline void clawDownFor(int durationMs, int speed = clawSpeed) {
   stopClawUpDown();
 }
 
-inline void setSpinnyMotor(bool on, int speed = spinnySpeed) {
-  if (on) {
-    spinnyassmotor.spin(directionType::fwd, speed, velocityUnits::pct);
+inline void setClawPistonState(bool open) {
+  if (open) {
+    ClawPiston.open();
   } else {
-    spinnyassmotor.stop(brakeType::hold);
+    ClawPiston.close();
   }
 }
 
@@ -160,7 +160,9 @@ void displayMotorTemperatures() {
                             ClawUpDownMotor.temperature(temperatureUnits::celsius));
 }
 
-// (claw piston removed; spinnyassmotor is hold-controlled)
+// Claw state
+bool clawOpen = false;
+bool clawPressed = false;
 
 // Claw pitch debounce: ignore a brief opposite-direction signal at the start of a press
 constexpr int kClawPitchDebounceSamples = 3;
@@ -187,7 +189,7 @@ void pre_auton(void) {
   IntakeMotor.setStopping(brakeType::hold);
   ClawUpDownMotor.setStopping(brakeType::hold);
 
-  spinnyassmotor.stop(brakeType::hold);
+  ClawPiston.open();
 }
 
 /*---------------------------------------------------------------------------*/
@@ -197,7 +199,8 @@ void pre_auton(void) {
 void autonomous(void) {
   const int autoDriveSpeed = 70;
 
-  // lock clamk (claw piston removed)
+  // lock clamk
+  // setClawPistonState(true); claw piston doesnt exist
   
   setClawUpDownMotor(false, false, clawSpeed);
 
@@ -230,10 +233,10 @@ void usercontrol(void) {
     int driveY = Controller1.Axis3.position();
     int turnX = Controller1.Axis1.position();
 
-    if (Controller1.ButtonLeft.pressing() && !slowModePressed) {
+    if (Controller1.ButtonRight.pressing() && !slowModePressed) {
       slowModePressed = true;
       slowModeEnabled = !slowModeEnabled;
-    } else if (!Controller1.ButtonLeft.pressing()) {
+    } else if (!Controller1.ButtonRight.pressing()) {
       slowModePressed = false;
     }
 
@@ -264,7 +267,13 @@ void usercontrol(void) {
 
     setClawUpDownMotor(pitchUp, pitchDown);
 
-    setSpinnyMotor(Controller1.ButtonRight.pressing());
+    if (Controller1.ButtonLeft.pressing() && !clawPressed) {
+      clawPressed = true;
+      clawOpen = !clawOpen;
+      setClawPistonState(clawOpen);
+    } else if (!Controller1.ButtonLeft.pressing()) {
+      clawPressed = false;
+    }
 
     wait(20, msec);
   }
