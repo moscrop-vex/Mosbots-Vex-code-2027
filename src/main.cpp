@@ -33,13 +33,18 @@ motor LeftLift(vex::PORT20, vex::ratio18_1, false);     // left lift
 motor IntakeMotor(vex::PORT17, vex::ratio6_1, false);       // intake (blue 600rpm)
 motor ClawUpDownMotor(vex::PORT18, vex::ratio36_1, false);  // claw up/down (red 100rpm)
 
-// Claw open/close pnumatik on three wire port A
-pneumatics ClawPiston(Brain.ThreeWirePort.A);
+// Spinny motor (formerly claw piston)
+constexpr int spinnySpeed = 75;
 
-// port, offset x, offset y, goofy aah units, heading offset
-double GpsXOffset = 0.0;
-double GpsYOffset = 0.0;
-double gpsHeadingOffset = 180.0;
+motor spinnyassmotor(vex::PORT11, vex::ratio18_1, false); // spinny ass motor
+
+// port, offset x, offset y, units, heading offset, turn direction
+// Offsets are from robot center: +X = right, +Y = forward (mm).
+// Sensor is facing back (180 deg) and 12 cm left of back edge center.
+// X: 12 cm left = -120 mm. Y: set to distance from robot center to back edge (negative).
+double GpsXOffset = -120.0;  // 12 cm left of centerline
+double GpsYOffset = 0.0;     // TODO: set to -(distance from robot center to back edge, mm)
+double gpsHeadingOffset = 180.0;  // facing back
 
 gps kaisCoolGps(vex::PORT16, GpsXOffset, GpsYOffset, vex::distanceUnits::mm, gpsHeadingOffset, vex::turnType::right);
 
@@ -129,11 +134,11 @@ inline void clawDownFor(int durationMs, int speed = clawSpeed) {
   stopClawUpDown();
 }
 
-inline void setClawPistonState(bool open) {
-  if (open) {
-    ClawPiston.open();
+inline void setSpinnyMotor(bool on, int speed = spinnySpeed) {
+  if (on) {
+    spinnyassmotor.spin(directionType::fwd, speed, velocityUnits::pct);
   } else {
-    ClawPiston.close();
+    spinnyassmotor.stop(brakeType::hold);
   }
 }
 
@@ -155,9 +160,7 @@ void displayMotorTemperatures() {
                             ClawUpDownMotor.temperature(temperatureUnits::celsius));
 }
 
-// Claw state
-bool clawOpen = false;
-bool clawPressed = false;
+// (claw piston removed; spinnyassmotor is hold-controlled)
 
 // Claw pitch debounce: ignore a brief opposite-direction signal at the start of a press
 constexpr int kClawPitchDebounceSamples = 3;
@@ -184,7 +187,7 @@ void pre_auton(void) {
   IntakeMotor.setStopping(brakeType::hold);
   ClawUpDownMotor.setStopping(brakeType::hold);
 
-  ClawPiston.open();
+  spinnyassmotor.stop(brakeType::hold);
 }
 
 /*---------------------------------------------------------------------------*/
@@ -194,8 +197,7 @@ void pre_auton(void) {
 void autonomous(void) {
   const int autoDriveSpeed = 70;
 
-  // lock clamk
-  // setClawPistonState(true); claw piston doesnt exist
+  // lock clamk (claw piston removed)
   
   setClawUpDownMotor(false, false, clawSpeed);
 
@@ -228,10 +230,10 @@ void usercontrol(void) {
     int driveY = Controller1.Axis3.position();
     int turnX = Controller1.Axis1.position();
 
-    if (Controller1.ButtonRight.pressing() && !slowModePressed) {
+    if (Controller1.ButtonLeft.pressing() && !slowModePressed) {
       slowModePressed = true;
       slowModeEnabled = !slowModeEnabled;
-    } else if (!Controller1.ButtonRight.pressing()) {
+    } else if (!Controller1.ButtonLeft.pressing()) {
       slowModePressed = false;
     }
 
@@ -262,13 +264,7 @@ void usercontrol(void) {
 
     setClawUpDownMotor(pitchUp, pitchDown);
 
-    if (Controller1.ButtonLeft.pressing() && !clawPressed) {
-      clawPressed = true;
-      clawOpen = !clawOpen;
-      setClawPistonState(clawOpen);
-    } else if (!Controller1.ButtonLeft.pressing()) {
-      clawPressed = false;
-    }
+    setSpinnyMotor(Controller1.ButtonRight.pressing());
 
     wait(20, msec);
   }

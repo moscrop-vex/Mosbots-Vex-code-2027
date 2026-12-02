@@ -1,2 +1,3 @@
-[x] slow drive mode: right arrow toggle
+[x] slow drive mode: left arrow toggle
 [x] motor rates and tuning
+[] fix piston code
