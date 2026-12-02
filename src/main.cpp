@@ -18,7 +18,7 @@ controller Controller1 = controller(primary);
 // competition instance
 competition Competition;
 
-// Motor definitions (vex::PORTn is zero-indexed. for raw ints, use the port num -1)
+// Motor definitions (vex::PORTn is zero-indexed. for raw ints, use the port num-1)
 // Drive
 motor DriveLeft1(vex::PORT15, vex::ratio18_1, false);   // left back
 motor DriveLeft2(vex::PORT13, vex::ratio18_1, false);   // left front
@@ -135,6 +135,24 @@ inline void setClawPistonState(bool open) {
   } else {
     ClawPiston.close();
   }
+}
+
+void displayMotorTemperatures() {
+  Controller1.Screen.clearScreen();
+  Controller1.Screen.setCursor(1, 1);
+  Controller1.Screen.print("15:%.0f 13:%.0f 14:%.0f",
+                            DriveLeft1.temperature(temperatureUnits::celsius),
+                            DriveLeft2.temperature(temperatureUnits::celsius),
+                            DriveRight1.temperature(temperatureUnits::celsius));
+  Controller1.Screen.setCursor(2, 1);
+  Controller1.Screen.print("12:%.0f 19:%.0f 20:%.0f",
+                            DriveRight2.temperature(temperatureUnits::celsius),
+                            RightLift.temperature(temperatureUnits::celsius),
+                            LeftLift.temperature(temperatureUnits::celsius));
+  Controller1.Screen.setCursor(3, 1);
+  Controller1.Screen.print("17:%.0f 18:%.0f C",
+                            IntakeMotor.temperature(temperatureUnits::celsius),
+                            ClawUpDownMotor.temperature(temperatureUnits::celsius));
 }
 
 // Claw state
@@ -264,6 +282,7 @@ int main() {
   Brain.Screen.clearScreen();
   
   while (true) {
-    wait(100, msec);
+    displayMotorTemperatures();
+    wait(1000, msec);
   }
 }
