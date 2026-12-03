@@ -140,17 +140,15 @@ inline void setClawPistonState(bool open) {
 void displayMotorTemperatures() {
   Controller1.Screen.clearScreen();
   Controller1.Screen.setCursor(1, 1);
-  Controller1.Screen.print("15:%.0f 13:%.0f 14:%.0f",
-                            DriveLeft1.temperature(temperatureUnits::celsius),
-                            DriveLeft2.temperature(temperatureUnits::celsius),
-                            DriveRight1.temperature(temperatureUnits::celsius));
+  Controller1.Screen.print("DrL:%.0f DrR:%.0f",
+                            (DriveLeft1.temperature(temperatureUnits::celsius)+DriveLeft2.temperature(temperatureUnits::celsius))/2,
+                            (DriveRight1.temperature(temperatureUnits::celsius)+DriveRight2.temperature(temperatureUnits::celsius))/2);
   Controller1.Screen.setCursor(2, 1);
-  Controller1.Screen.print("12:%.0f 19:%.0f 20:%.0f",
-                            DriveRight2.temperature(temperatureUnits::celsius),
-                            RightLift.temperature(temperatureUnits::celsius),
-                            LeftLift.temperature(temperatureUnits::celsius));
+  Controller1.Screen.print("LLift:%.0f RLift:%.0f",
+                            LeftLift.temperature(temperatureUnits::celsius),
+                            RightLift.temperature(temperatureUnits::celsius));
   Controller1.Screen.setCursor(3, 1);
-  Controller1.Screen.print("17:%.0f 18:%.0f C",
+  Controller1.Screen.print("Claw:%.0f ClawUD:%.0f C",
                             IntakeMotor.temperature(temperatureUnits::celsius),
                             ClawUpDownMotor.temperature(temperatureUnits::celsius));
 }
