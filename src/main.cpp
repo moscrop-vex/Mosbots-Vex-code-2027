@@ -134,9 +134,9 @@ inline void clawDownFor(int durationMs, int speed = clawSpeed) {
   stopClawUpDown();
 }
 
-inline void setSpinnyMotor(bool on, int speed = spinnySpeed) {
+inline void setSpinnyMotor(bool on, int speed = spinnySpeed, directionType dir = directionType::fwd) {
   if (on) {
-    spinnyassmotor.spin(directionType::fwd, speed, velocityUnits::pct);
+    spinnyassmotor.spin(dir, speed, velocityUnits::pct);
   } else {
     spinnyassmotor.stop(brakeType::hold);
   }
@@ -199,7 +199,8 @@ void autonomous(void) {
   
   setClawUpDownMotor(false, false, clawSpeed);
 
-  // Move forward then back to flip the toggle while keeping legal start position.
+  // Pitch claw up at start, then nudge forward/back to flip toggle while keeping legal start.
+  clawUpFor(300, clawSpeed);
   driveTank(autoDriveSpeed, 0, false);
   wait(250, msec);
   driveTank(-autoDriveSpeed, 0, false);
@@ -223,6 +224,10 @@ void autonomous(void) {
   driveTank(autoDriveSpeed, 0, false);
   wait(900, msec);
   driveTank(0, 0, false);
+
+  // Score: move claw down to release pin.
+  clawDownFor(300, clawSpeed);
+  stopClawUpDown();
 }
 
 /*---------------------------------------------------------------------------*/
